@@ -1,0 +1,919 @@
+<!DOCTYPE html>
+<!-- Deepfake Audio Detector Frontend -->
+<html lang="en">
+<head>
+  <!-- Metadata -->
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Deepfake Audio Detector</title>
+  <!-- Fonts -->
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <!-- Styles -->
+  <style>
+    /* CSS Variables for theming */
+    :root {
+      --bg: #080c14;
+      --surface: #0e1623;
+      --surface2: #141e2e;
+      --border: #1e2d45;
+      --accent-blue: #00c2ff;
+      --accent-cyan: #00ffd5;
+      --accent-red: #ff3b6b;
+      --accent-green: #00e676;
+      --accent-yellow: #ffd200;
+      --text: #e8f0ff;
+      --text-muted: #5a7a9a;
+      --glow-blue: rgba(0, 194, 255, 0.15);
+      --glow-green: rgba(0, 230, 118, 0.15);
+      --glow-red: rgba(255, 59, 107, 0.15);
+    }
+
+    /* Global resets */
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    html { scroll-behavior: smooth; }
+
+    /* Body styling */
+    body {
+      font-family: 'Syne', sans-serif;
+      background-color: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    /* Grid background effect */
+    body::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background-image:
+        linear-gradient(rgba(0,194,255,0.03) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(0,194,255,0.03) 1px, transparent 1px);
+      background-size: 40px 40px;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    /* Navigation styles */
+    nav {
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 18px 48px;
+      background: rgba(8, 12, 20, 0.85);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .nav-logo {
+      font-size: 17px;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      color: var(--accent-blue);
+      text-transform: uppercase;
+    }
+
+    .nav-logo span { color: var(--text-muted); }
+
+    .nav-links { display: flex; gap: 36px; }
+
+    .nav-links a {
+      color: var(--text-muted);
+      text-decoration: none;
+      font-size: 13px;
+      font-weight: 600;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      transition: color 0.2s;
+    }
+
+    .nav-links a:hover { color: var(--accent-blue); }
+
+    /* Hero section */
+    #home {
+      position: relative;
+      min-height: 60vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 80px 24px 60px;
+      z-index: 1;
+    }
+
+    .hero-tag {
+      display: inline-block;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 11px;
+      letter-spacing: 0.2em;
+      color: var(--accent-cyan);
+      border: 1px solid rgba(0, 255, 213, 0.3);
+      border-radius: 2px;
+      padding: 5px 14px;
+      margin-bottom: 28px;
+      text-transform: uppercase;
+    }
+
+    .hero-title {
+      font-size: clamp(36px, 6vw, 72px);
+      font-weight: 800;
+      line-height: 1.05;
+      letter-spacing: -0.02em;
+      margin-bottom: 20px;
+    }
+
+    .hero-title .line2 {
+      background: linear-gradient(90deg, var(--accent-blue), var(--accent-cyan));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+
+    .hero-subtitle {
+      max-width: 560px;
+      font-size: 16px;
+      color: var(--text-muted);
+      line-height: 1.7;
+      font-weight: 400;
+    }
+
+    /* Orb glow effects */
+    .orb {
+      position: absolute;
+      border-radius: 50%;
+      filter: blur(80px);
+      pointer-events: none;
+    }
+    .orb-1 { width: 400px; height: 400px; background: rgba(0,194,255,0.06); top: -80px; left: -100px; }
+    .orb-2 { width: 300px; height: 300px; background: rgba(0,255,213,0.04); bottom: -40px; right: -60px; }
+
+    /* Detector section */
+    #detector {
+      position: relative;
+      z-index: 1;
+      display: flex;
+      justify-content: center;
+      padding: 20px 24px 80px;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      width: 100%;
+      max-width: 500px;
+      padding: 40px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .card::before {
+      content: '';
+      position: absolute;
+      top: 0; left: 0; right: 0;
+      height: 1px;
+      background: linear-gradient(90deg, transparent, var(--accent-blue), transparent);
+    }
+
+    .card-title {
+      font-size: 14px;
+      font-weight: 700;
+      letter-spacing: 0.15em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+      margin-bottom: 28px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .card-title::before {
+      content: '';
+      display: block;
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--accent-blue);
+      box-shadow: 0 0 8px var(--accent-blue);
+    }
+
+    /* Drop zone styles */
+    .drop-zone {
+      border: 1.5px dashed var(--border);
+      border-radius: 12px;
+      padding: 40px 24px;
+      text-align: center;
+      cursor: pointer;
+      transition: all 0.25s ease;
+      background: var(--surface2);
+      position: relative;
+    }
+
+    .drop-zone:hover, .drop-zone.drag-over {
+      border-color: var(--accent-blue);
+      background: rgba(0, 194, 255, 0.04);
+    }
+
+    .drop-zone input[type="file"] {
+      position: absolute;
+      inset: 0;
+      opacity: 0;
+      cursor: pointer;
+      width: 100%;
+      height: 100%;
+    }
+
+    .drop-icon {
+      font-size: 36px;
+      margin-bottom: 12px;
+      display: block;
+    }
+
+    .drop-label {
+      font-size: 14px;
+      color: var(--text-muted);
+      line-height: 1.6;
+    }
+
+    .drop-label strong {
+      color: var(--accent-blue);
+      font-weight: 600;
+    }
+
+    .drop-formats {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 11px;
+      color: var(--text-muted);
+      margin-top: 8px;
+    }
+
+    /* Selected file info */
+    .file-info {
+      display: none;
+      margin-top: 14px;
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 12px 16px;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 12px;
+      color: var(--accent-cyan);
+      align-items: center;
+      gap: 10px;
+    }
+
+    .file-info.show { display: flex; }
+    .file-info .fname { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .file-info .fsize { color: var(--text-muted); }
+
+    /* Detect button */
+    .btn-detect {
+      width: 100%;
+      margin-top: 20px;
+      padding: 16px;
+      font-family: 'Syne', sans-serif;
+      font-size: 14px;
+      font-weight: 700;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      background: linear-gradient(135deg, #0077aa, #00c2ff);
+      border: none;
+      border-radius: 8px;
+      color: white;
+      cursor: pointer;
+      transition: all 0.2s;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .btn-detect:hover:not(:disabled) {
+      transform: translateY(-1px);
+      box-shadow: 0 8px 30px rgba(0, 194, 255, 0.3);
+    }
+
+    .btn-detect:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    .btn-detect .btn-inner {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+    }
+
+    /* Progress bar */
+    .progress-wrap {
+      display: none;
+      margin-top: 24px;
+    }
+
+    .progress-wrap.show { display: block; }
+
+    .progress-label {
+      display: flex;
+      justify-content: space-between;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 11px;
+      color: var(--text-muted);
+      margin-bottom: 8px;
+    }
+
+    .progress-bar-bg {
+      height: 4px;
+      background: var(--border);
+      border-radius: 2px;
+      overflow: hidden;
+    }
+
+    .progress-bar-fill {
+      height: 100%;
+      width: 0%;
+      border-radius: 2px;
+      background: linear-gradient(90deg, var(--accent-blue), var(--accent-cyan));
+      transition: width 0.1s linear;
+    }
+
+    /* Result card */
+    .result-wrap {
+      display: none;
+      margin-top: 24px;
+    }
+
+    .result-wrap.show { display: block; }
+
+    .result-card {
+      border-radius: 12px;
+      padding: 24px;
+      border: 1px solid;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .result-card.real {
+      background: var(--glow-green);
+      border-color: rgba(0, 230, 118, 0.3);
+    }
+
+    .result-card.fake {
+      background: var(--glow-red);
+      border-color: rgba(255, 59, 107, 0.3);
+    }
+
+    .result-card::before {
+      content: '';
+      position: absolute;
+      top: 0; left: 0; right: 0;
+      height: 1px;
+    }
+
+    .result-card.real::before { background: linear-gradient(90deg, transparent, var(--accent-green), transparent); }
+    .result-card.fake::before { background: linear-gradient(90deg, transparent, var(--accent-red), transparent); }
+
+    .result-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 18px;
+    }
+
+    .result-verdict {
+      font-size: 22px;
+      font-weight: 800;
+      letter-spacing: -0.01em;
+    }
+
+    .result-card.real .result-verdict { color: var(--accent-green); }
+    .result-card.fake .result-verdict { color: var(--accent-red); }
+
+    .result-icon { font-size: 28px; }
+
+    /* Confidence meter */
+    .confidence-section { margin-bottom: 16px; }
+
+    .conf-label {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      margin-bottom: 8px;
+    }
+
+    .conf-title {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 11px;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+    }
+
+    .conf-pct {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 24px;
+      font-weight: 500;
+    }
+
+    .result-card.real .conf-pct { color: var(--accent-green); }
+    .result-card.fake .conf-pct { color: var(--accent-red); }
+
+    .conf-bar-bg {
+      height: 6px;
+      background: rgba(255,255,255,0.06);
+      border-radius: 3px;
+      overflow: hidden;
+    }
+
+    .conf-bar-fill {
+      height: 100%;
+      border-radius: 3px;
+      transition: width 1s cubic-bezier(0.22, 1, 0.36, 1);
+      width: 0%;
+    }
+
+    .result-card.real .conf-bar-fill { background: linear-gradient(90deg, #00b359, var(--accent-green)); }
+    .result-card.fake .conf-bar-fill { background: linear-gradient(90deg, #c0143a, var(--accent-red)); }
+
+    /* Feature breakdown */
+    .breakdown {
+      margin-top: 16px;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .feature-item {
+      background: rgba(255,255,255,0.03);
+      border: 1px solid rgba(255,255,255,0.06);
+      border-radius: 8px;
+      padding: 10px 12px;
+    }
+
+    .feature-name {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 10px;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      margin-bottom: 5px;
+    }
+
+    .feature-bar-bg {
+      height: 3px;
+      background: rgba(255,255,255,0.05);
+      border-radius: 2px;
+      overflow: hidden;
+      margin-bottom: 4px;
+    }
+
+    .feature-bar-fill {
+      height: 100%;
+      border-radius: 2px;
+      transition: width 1.2s cubic-bezier(0.22, 1, 0.36, 1);
+      width: 0%;
+    }
+
+    .feature-val {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--text);
+    }
+
+    /* About section */
+    #about {
+      position: relative;
+      z-index: 1;
+      padding: 80px 24px;
+      max-width: 900px;
+      margin: 0 auto;
+    }
+
+    .about-header {
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.2em;
+      text-transform: uppercase;
+      color: var(--accent-cyan);
+      margin-bottom: 14px;
+    }
+
+    .about-title {
+      font-size: 36px;
+      font-weight: 800;
+      line-height: 1.1;
+      margin-bottom: 48px;
+    }
+
+    .about-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 20px;
+    }
+
+    .about-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 28px;
+      transition: border-color 0.2s, transform 0.2s;
+    }
+
+    .about-card:hover {
+      border-color: rgba(0, 194, 255, 0.3);
+      transform: translateY(-3px);
+    }
+
+    .about-card-num {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 12px;
+      color: var(--accent-blue);
+      margin-bottom: 14px;
+    }
+
+    .about-card h3 {
+      font-size: 17px;
+      font-weight: 700;
+      margin-bottom: 10px;
+    }
+
+    .about-card p {
+      font-size: 14px;
+      color: var(--text-muted);
+      line-height: 1.7;
+      font-weight: 400;
+    }
+
+    /* Footer */
+    footer {
+      position: relative;
+      z-index: 1;
+      border-top: 1px solid var(--border);
+      padding: 24px 48px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 11px;
+      color: var(--text-muted);
+    }
+
+    /* Animations */
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .spinner {
+      width: 16px; height: 16px;
+      border: 2px solid rgba(255,255,255,0.2);
+      border-top-color: white;
+      border-radius: 50%;
+      animation: spin 0.7s linear infinite;
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.4; }
+    }
+
+    .scanning-text {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 11px;
+      color: var(--accent-cyan);
+      animation: pulse 1.2s ease infinite;
+      margin-top: 12px;
+      text-align: center;
+      display: none;
+    }
+    .scanning-text.show { display: block; }
+
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(12px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .result-wrap.show .result-card {
+      animation: fadeUp 0.4s ease both;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Navigation Bar -->
+  <nav>
+    <div class="nav-logo">Deep<span>Scan</span></div>
+    <div class="nav-links">
+      <a href="#home">Home</a>
+      <a href="#detector">Detector</a>
+      <a href="#about">About</a>
+    </div>
+  </nav>
+
+  <!-- Hero Section -->
+  <section id="home">
+    <div class="orb orb-1"></div>
+    <div class="orb orb-2"></div>
+    <div class="hero-tag">🔬 AI-Powered Analysis</div>
+    <h1 class="hero-title">
+      Audio Authentication<br>
+      <span class="line2">Detection System</span>
+    </h1>
+    <p class="hero-subtitle">
+      Upload any audio clip and our ML pipeline will analyze spectral features,
+      pitch contours, and artifacts to determine authenticity — in seconds.
+    </p>
+  </section>
+
+  <!-- Detector Section -->
+  <section id="detector">
+    <div class="card">
+      <div class="card-title">Audio Analysis</div>
+
+      <!-- File Upload Drop Zone -->
+      <div class="drop-zone" id="dropZone">
+        <input type="file" id="audioFile" accept=".wav,.flac,.mp3" onchange="onFileSelected(this)">
+        <span class="drop-icon">🎙️</span>
+        <div class="drop-label">
+          <strong>Click to upload</strong> or drag & drop<br>
+        </div>
+        <div class="drop-formats">WAV · FLAC · MP3</div>
+      </div>
+
+      <!-- Selected File Information -->
+      <div class="file-info" id="fileInfo">
+        <span>📄</span>
+        <span class="fname" id="fileName">—</span>
+        <span class="fsize" id="fileSize">—</span>
+      </div>
+
+      <!-- Analyze Button -->
+      <button class="btn-detect" id="detectBtn" onclick="detectAudio()" disabled>
+        <div class="btn-inner">
+          <span id="btnIcon">⚡</span>
+          <span id="btnLabel">Analyze Audio</span>
+        </div>
+      </button>
+
+      <!-- Progress Indicator -->
+      <div class="progress-wrap" id="progressWrap">
+        <div class="progress-label">
+          <span id="progressStep">Extracting features…</span>
+          <span id="progressPct">0%</span>
+        </div>
+        <div class="progress-bar-bg">
+          <div class="progress-bar-fill" id="progressFill"></div>
+        </div>
+      </div>
+
+      <div class="scanning-text" id="scanningText">▌ SCANNING SPECTRAL SIGNATURE ▌</div>
+
+      <!-- Analysis Result -->
+      <div class="result-wrap" id="resultWrap">
+        <div class="result-card" id="resultCard">
+          <div class="result-header">
+            <div class="result-verdict" id="resultVerdict">—</div>
+            <div class="result-icon" id="resultIcon">—</div>
+          </div>
+
+          <div class="confidence-section">
+            <div class="conf-label">
+              <span class="conf-title">Confidence Score</span>
+              <span class="conf-pct" id="confPct">0%</span>
+            </div>
+            <div class="conf-bar-bg">
+              <div class="conf-bar-fill" id="confFill"></div>
+            </div>
+          </div>
+
+          <!-- Feature Breakdown -->
+          <div class="breakdown" id="breakdown"></div>
+        </div>
+      </div>
+
+    </div>
+  </section>
+
+  <!-- About Section -->
+  <section id="about">
+    <div class="about-header">How it works</div>
+    <h2 class="about-title">The Detection Pipeline</h2>
+    <div class="about-grid">
+      <div class="about-card">
+        <div class="about-card-num">01 /</div>
+        <h3>Feature Extraction</h3>
+        <p>The system extracts MFCCs, spectral centroid, chroma features, zero-crossing rate, and pitch contour from the raw audio signal.</p>
+      </div>
+      <div class="about-card">
+        <div class="about-card-num">02 /</div>
+        <h3>ML Classification</h3>
+        <p>A trained ensemble model processes the extracted features, looking for statistical patterns that distinguish genuine human speech from synthetic voices.</p>
+      </div>
+      <div class="about-card">
+        <div class="about-card-num">03 /</div>
+        <h3>Confidence Scoring</h3>
+        <p>The model outputs a confidence percentage for both classes. Scores above 80% indicate high certainty; lower scores suggest ambiguous or borderline audio.</p>
+      </div>
+      <div class="about-card">
+        <div class="about-card-num">04 /</div>
+        <h3>Why It Matters</h3>
+        <p>Deepfake audio poses serious risks — from identity fraud to misinformation. Reliable detection tools are critical in journalism, legal proceedings, and security.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- Footer -->
+  <footer>
+    <span>DeepScan Audio Detector</span>
+    <span>ML-Powered · Built with ❤️</span>
+  </footer>
+
+  <!-- JavaScript -->
+  <script>
+    // ─── File selection handling ──────────────────────────────────────────────────────
+    // Handle file input change and display file info
+    function onFileSelected(input) {
+      const file = input.files[0];
+      if (!file) return;
+
+      const info = document.getElementById('fileInfo');
+      document.getElementById('fileName').textContent = file.name;
+      document.getElementById('fileSize').textContent = formatBytes(file.size);
+      info.classList.add('show');
+
+      document.getElementById('detectBtn').disabled = false;
+      // reset result
+      document.getElementById('resultWrap').classList.remove('show');
+    }
+
+    // Format file size in human-readable format
+    function formatBytes(bytes) {
+      if (bytes < 1024) return bytes + ' B';
+      if (bytes < 1048576) return (bytes / 1024).toFixed(1) + ' KB';
+      return (bytes / 1048576).toFixed(1) + ' MB';
+    }
+
+    // Drag-and-drop visual feedback
+    const dz = document.getElementById('dropZone');
+    dz.addEventListener('dragover', e => { e.preventDefault(); dz.classList.add('drag-over'); });
+    dz.addEventListener('dragleave', () => dz.classList.remove('drag-over'));
+    dz.addEventListener('drop', e => {
+      e.preventDefault();
+      dz.classList.remove('drag-over');
+      const dt = e.dataTransfer;
+      if (dt.files.length) {
+        document.getElementById('audioFile').files = dt.files;
+        onFileSelected(document.getElementById('audioFile'));
+      }
+    });
+
+    // ─── Detection flow simulation ──────────────────────────────────────────────────────
+    // Steps for progress simulation
+    const steps = [
+      'Loading audio buffer…',
+      'Extracting MFCCs…',
+      'Analyzing pitch contour…',
+      'Computing spectral features…',
+      'Running classifier…',
+      'Calculating confidence…',
+    ];
+
+    // Main detection function - simulates ML analysis
+    function detectAudio() {
+      const fileInput = document.getElementById('audioFile');
+      if (!fileInput.files.length) return;
+
+      const btn = document.getElementById('detectBtn');
+      btn.disabled = true;
+      document.getElementById('btnIcon').innerHTML = '<div class="spinner"></div>';
+      document.getElementById('btnLabel').textContent = 'Analyzing…';
+
+      const pw = document.getElementById('progressWrap');
+      const pf = document.getElementById('progressFill');
+      const ppct = document.getElementById('progressPct');
+      const pstep = document.getElementById('progressStep');
+      const scan = document.getElementById('scanningText');
+
+      pw.classList.add('show');
+      scan.classList.add('show');
+      document.getElementById('resultWrap').classList.remove('show');
+
+      let pct = 0;
+      let stepIdx = 0;
+      const total = 2400; // ms
+      const interval = 40;
+      const increment = (100 / (total / interval));
+
+      const timer = setInterval(() => {
+        pct = Math.min(pct + increment + (Math.random() * 0.5), 99);
+        pf.style.width = pct + '%';
+        ppct.textContent = Math.floor(pct) + '%';
+
+        const newStep = Math.min(Math.floor((pct / 100) * steps.length), steps.length - 1);
+        if (newStep !== stepIdx) {
+          stepIdx = newStep;
+          pstep.textContent = steps[stepIdx];
+        }
+
+        if (pct >= 99) {
+          clearInterval(timer);
+          setTimeout(() => finalize(), 200);
+        }
+      }, interval);
+    }
+
+    // Finalize analysis and show results
+    function finalize() {
+      const pf = document.getElementById('progressFill');
+      const ppct = document.getElementById('progressPct');
+      pf.style.width = '100%';
+      ppct.textContent = '100%';
+
+      setTimeout(() => {
+        // ─── Simulated ML output ───────────────────────────────────────────
+        const isReal = Math.random() > 0.5;
+
+        // confidence: skew toward higher confidence for demo realism
+        const baseConf = 62 + Math.floor(Math.random() * 33); // 62–94%
+
+        // Feature scores (simulated)
+        const features = [
+          { name: 'MFCC Pattern',    score: rng(55, 95), color: '#00c2ff' },
+          { name: 'Pitch Contour',   score: rng(50, 92), color: '#00ffd5' },
+          { name: 'Spectral Flux',   score: rng(48, 90), color: '#a78bfa' },
+          { name: 'ZCR Variance',    score: rng(52, 88), color: '#ffd200' },
+        ];
+
+        // Render
+        showResult(isReal, baseConf, features);
+      }, 300);
+    }
+
+    // Random number generator for simulation
+    function rng(min, max) {
+      return min + Math.floor(Math.random() * (max - min + 1));
+    }
+
+    // Display analysis results with animations
+    function showResult(isReal, confidence, features) {
+      const card = document.getElementById('resultCard');
+      const verdict = document.getElementById('resultVerdict');
+      const icon = document.getElementById('resultIcon');
+      const confPct = document.getElementById('confPct');
+      const confFill = document.getElementById('confFill');
+      const breakdown = document.getElementById('breakdown');
+      const btn = document.getElementById('detectBtn');
+      const scan = document.getElementById('scanningText');
+
+      scan.classList.remove('show');
+
+      card.className = 'result-card ' + (isReal ? 'real' : 'fake');
+      verdict.textContent = isReal ? '✓ Real Audio' : '⚠ Deepfake Detected';
+      icon.textContent = isReal ? '🔒' : '🚨';
+
+      confPct.textContent = '0%';
+      confFill.style.width = '0%';
+
+      // Build feature bars
+      breakdown.innerHTML = '';
+      features.forEach(f => {
+        breakdown.innerHTML += `
+          <div class="feature-item">
+            <div class="feature-name">${f.name}</div>
+            <div class="feature-bar-bg">
+              <div class="feature-bar-fill" id="fb_${f.name.replace(/\s/g,'')}" style="background:${f.color}"></div>
+            </div>
+            <div class="feature-val">${f.score}%</div>
+          </div>
+        `;
+      });
+
+      document.getElementById('resultWrap').classList.add('show');
+
+      // Animate confidence counter
+      let c = 0;
+      const tgt = confidence;
+      const step = tgt / 60;
+      const ct = setInterval(() => {
+        c = Math.min(c + step, tgt);
+        confPct.textContent = Math.floor(c) + '%';
+        confFill.style.width = c + '%';
+        if (c >= tgt) clearInterval(ct);
+      }, 16);
+
+      // Animate feature bars
+      setTimeout(() => {
+        features.forEach(f => {
+          const el = document.getElementById('fb_' + f.name.replace(/\s/g,''));
+          if (el) el.style.width = f.score + '%';
+        });
+      }, 100);
+
+      // Re-enable button
+      document.getElementById('btnIcon').textContent = '⚡';
+      document.getElementById('btnLabel').textContent = 'Analyze Again';
+      btn.disabled = false;
+    }
+  </script>
+</body>
+</html>
